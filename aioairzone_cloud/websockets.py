@@ -27,6 +27,7 @@ from .const import (
     WS_INIT_TIMEOUT,
     WS_INSTALLATION,
     WS_INSTALLATION_ID,
+    WS_INSTALLATION_UPDATED,
     WS_READY,
     WS_URL,
     WS_WEBSERVER_UPDATES,
@@ -191,8 +192,10 @@ class AirzoneCloudIWS:
             await self.handler_device_state(data)
         elif event == WS_DEVICE_STATE_END:
             self.handler_device_state_end(data)
+        elif event == WS_INSTALLATION_UPDATED:
+            _LOGGER.debug("WS[%s]: installation updated -> %s", self.inst_id, data)
         elif event == WS_READY:
-            pass
+            _LOGGER.debug("WS[%s]: ready -> %s", self.inst_id, data)
         elif event.startswith(WS_DEVICES_UPDATES):
             await self.handler_devices_update(data)
             self.cloudapi.update_callback()
