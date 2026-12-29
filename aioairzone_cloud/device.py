@@ -6,7 +6,7 @@ from abc import abstractmethod
 import logging
 from typing import TYPE_CHECKING, Any
 
-from .common import OperationMode, parse_bool, parse_int, parse_str
+from .common import EcoAdapt, OperationMode, parse_bool, parse_int, parse_str
 from .const import (
     API_AQ_ACTIVE,
     API_AQ_PM_1,
@@ -20,6 +20,8 @@ from .const import (
     API_DEVICE_ID,
     API_DOUBLE_SET_POINT,
     API_DUAL_SP_CONF,
+    API_ECO_CONF,
+    API_ECO_VALUES,
     API_ERRORS,
     API_IS_CONNECTED,
     API_META,
@@ -47,6 +49,8 @@ from .const import (
     AZD_AVAILABLE,
     AZD_DOUBLE_SET_POINT,
     AZD_DUAL_SP_CONF,
+    AZD_ECO_CONF,
+    AZD_ECO_VALUES,
     AZD_ERRORS,
     AZD_HUMIDITY,
     AZD_ID,
@@ -87,6 +91,8 @@ class Device(Entity):
         self.aq_status: str | None = None
         self.double_set_point: bool | None = None
         self.dual_sp_conf: bool | None = None
+        self.eco_conf: EcoAdapt | None = None
+        self.eco_values: list[EcoAdapt] | None = None
         self.errors: list[dict[str, Any]] = []
         self.id = str(device_data[API_DEVICE_ID])
         self.installation_id = inst_id
@@ -191,6 +197,14 @@ class Device(Entity):
         dual_sp_conf = self.get_dual_sp_conf()
         if dual_sp_conf is not None:
             data[AZD_DUAL_SP_CONF] = dual_sp_conf
+
+        eco_conf = self.get_eco_conf()
+        if eco_conf is not None:
+            data[AZD_ECO_CONF] = eco_conf
+
+        eco_values = self.get_eco_values()
+        if eco_values is not None:
+            data[AZD_ECO_VALUES] = eco_values
 
         errors = self.get_errors()
         if len(errors) > 0:
@@ -319,6 +333,16 @@ class Device(Entity):
         """Return Device dual set point config."""
         return self.dual_sp_conf
 
+    def get_eco_conf(self) -> EcoAdapt | None:
+        """Return Device Eco-Adapt conf."""
+        return self.eco_conf
+
+    def get_eco_values(self) -> list[EcoAdapt] | None:
+        """Return Device Eco-Adapt values."""
+        if self.eco_values is not None and len(self.eco_values) > 0:
+            return self.eco_values
+        return None
+
     def get_errors(self) -> list[dict[str, Any]]:
         """Return Device errors."""
         return self.errors
@@ -384,6 +408,10 @@ class Device(Entity):
         """Set Air Quality."""
         self.air_quality = air_quality
 
+    def set_eco_conf(self, eco_conf: str | EcoAdapt) -> None:
+        """Set Device Eco-Adapt conf."""
+        self.eco_conf = EcoAdapt(eco_conf)
+
     def set_mode(self, mode: int | OperationMode) -> None:
         """Set device operation mode."""
         _mode = OperationMode(mode)
@@ -442,6 +470,16 @@ class Device(Entity):
         dual_sp_conf = parse_bool(data.get(API_DUAL_SP_CONF))
         if dual_sp_conf is not None:
             self.dual_sp_conf = dual_sp_conf
+
+        eco_conf = data.get(API_ECO_CONF)
+        if eco_conf is not None:
+            self.eco_conf = EcoAdapt(eco_conf)
+
+        eco_values = data.get(API_ECO_VALUES)
+        if eco_values is not None:
+            self.eco_values = []
+            for eco_value in eco_values:
+                self.eco_values += [EcoAdapt(eco_value)]
 
         errors = data.get(API_ERRORS)
         if errors is not None:

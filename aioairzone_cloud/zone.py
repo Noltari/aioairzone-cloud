@@ -9,6 +9,7 @@ from aioairzone_cloud.common import OperationMode
 from .common import parse_str
 from .const import (
     API_AQ_MODE_CONF,
+    API_ECO_CONF,
     API_MODE,
     API_MODE_AVAIL,
     API_NAME,
@@ -118,6 +119,8 @@ class Zone(HVAC):
 
         if param == API_AQ_MODE_CONF:
             self.set_aq_mode(data[API_VALUE])
+        elif param == API_ECO_CONF:
+            self.set_eco_conf(data[API_VALUE])
         elif param == API_MODE:
             if self.system is not None:
                 self.system.set_param(param, data)

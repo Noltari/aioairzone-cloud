@@ -31,6 +31,22 @@ class AirQualityMode(StrEnum):
         return cls.UNKNOWN
 
 
+class EcoAdapt(StrEnum):
+    """Airzone Cloud Eco-Adapt."""
+
+    UNKNOWN = "unknown"
+
+    OFF = "off"
+    MANUAL = "manual"
+    A = "a"
+    A_PLUS = "a_p"
+    A_PLUS_PLUS = "a_pp"
+
+    @classmethod
+    def _missing_(cls, value: Any) -> EcoAdapt:
+        return cls.UNKNOWN
+
+
 class HotWaterOperation(IntEnum):
     """Airzone Cloud Hot Water operations."""
 
@@ -107,6 +123,22 @@ class OperationMode(IntEnum):
     def is_vent(self) -> bool:
         """Return if mode is Ventilation."""
         return self.value in [self.VENTILATION]
+
+
+class QAdapt(StrEnum):
+    """Airzone Cloud Q-Adapt."""
+
+    UNKNOWN = "unknown"
+
+    STANDARD = "standard"
+    SILENCE = "silence"
+    MINIMUM = "min"
+    MAXIMUM = "max"
+    POWER = "power"
+
+    @classmethod
+    def _missing_(cls, value: Any) -> QAdapt:
+        return cls.UNKNOWN
 
 
 class SpeedType(IntEnum):
