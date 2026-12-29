@@ -8,7 +8,7 @@ from typing import Any
 
 from .aidoo import Aidoo
 from .air_quality import AirQuality
-from .common import OperationAction, OperationMode
+from .common import EcoAdapt, OperationAction, OperationMode
 from .const import (
     API_DEFAULT_TEMP_STEP,
     API_PARAMS,
@@ -18,6 +18,8 @@ from .const import (
     AZD_AIDOOS,
     AZD_AIR_QUALITY,
     AZD_AVAILABLE,
+    AZD_ECO_CONF,
+    AZD_ECO_VALUES,
     AZD_HOT_WATERS,
     AZD_HUMIDITY,
     AZD_ID,
@@ -84,6 +86,14 @@ class DeviceGroup(ABC):
         data[AZD_POWER] = self.get_power()
         data[AZD_TEMP] = self.get_temperature()
         data[AZD_TEMP_STEP] = self.get_temp_step()
+
+        eco_conf = self.get_eco_conf()
+        if eco_conf is not None:
+            data[AZD_ECO_CONF] = eco_conf
+
+        eco_values = self.get_eco_values()
+        if eco_values is not None:
+            data[AZD_ECO_VALUES] = eco_values
 
         humidity = self.get_humidity()
         if humidity is not None:
@@ -193,6 +203,42 @@ class DeviceGroup(ABC):
     def get_devices_num(self) -> int:
         """Return DeviceGroup devices count."""
         return len(self.aidoos) + len(self.zones)
+
+    def get_eco_conf(self) -> EcoAdapt | None:
+        """Return DeviceGroup Eco-Adapt conf."""
+        eco_values: list[EcoAdapt] = []
+        for zone in self.zones.values():
+            if zone.get_master():
+                eco_conf = zone.get_eco_conf()
+                if eco_conf is not None:
+                    eco_values += [eco_conf]
+        if len(eco_values) == 0:
+            for zone in self.zones.values():
+                eco_conf = zone.get_eco_conf()
+                if eco_conf is not None:
+                    eco_values += [eco_conf]
+        if len(eco_values) > 0:
+            eco_mc = Counter(eco_values).most_common(1)
+            if len(eco_mc) > 0:
+                return eco_mc[0][0]
+        return None
+
+    def get_eco_values(self) -> list[EcoAdapt] | None:
+        """Return DeviceGroup Eco-Adapt values."""
+        eco_values: list[EcoAdapt] = []
+        for system in self.systems.values():
+            values = system.get_eco_values() or []
+            for value in values:
+                if value not in eco_values:
+                    eco_values += [value]
+        for zone in self.zones.values():
+            values = zone.get_eco_values() or []
+            for value in values:
+                if value not in eco_values:
+                    eco_values += [value]
+        if len(eco_values) > 0:
+            return eco_values
+        return None
 
     def get_humidity(self) -> int | None:
         """Return DeviceGroup humidity."""
@@ -351,5 +397,7 @@ class DeviceGroup(ABC):
             }
             for aidoo in self.aidoos.values():
                 aidoo.set_param(param, data)
+            for system in self.systems.values():
+                system.set_param(param, data)
             for zone in self.zones.values():
                 zone.set_param(param, data)
